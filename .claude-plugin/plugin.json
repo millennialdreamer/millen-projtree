@@ -1,7 +1,7 @@
 {
   "name": "projtree",
-  "description": "Lightweight collaborative org-tree builder — single-HTML, zero deps, Apple-aesthetic. Editable recursive trees with five-field nodes (name / lead / desc / people / status).",
-  "version": "0.1.0",
+  "description": "Lightweight collaborative org-tree builder — single-HTML, zero deps, Apple-aesthetic. Editable recursive trees with five-field nodes, 12 field templates, node notes, and opt-in realtime cloud sync.",
+  "version": "0.3.0",
   "author": {
     "name": "millennialdreamer"
   },

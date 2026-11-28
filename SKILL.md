@@ -29,7 +29,9 @@ Walk the user through node by node. For each, ask in order:
 4. **people** — current headcount (integer)
 5. **status** — staffed (all roles filled) / partial (some gaps) / gap (key roles missing)
 
-Different use cases need slightly different interpretation of each field. See [references/templates.md](references/templates.md) for templates by use case (org chart, OKR, WBS, customer pipeline, content calendar).
+Different use cases need different field meanings. Pick a **field template** in the app and the field labels and status names adapt automatically. 12 built-in templates: `default` (General) · `org` · `okr` · `wbs` · `customer` (pipeline) · `content` (calendar) · `hiring` · `roadmap` · `risk` (register) · `event` · `gtd` · `strategy` (map). See [references/templates.md](references/templates.md) for how to interpret each field per use case.
+
+Each node can also carry **notes** — multi-line annotations shown under the description. Use them for context that doesn't fit the five fields (links, decisions, caveats).
 
 ## Data shape
 
@@ -42,27 +44,28 @@ JSON export and import use this structure:
   "desc": "...",
   "people": 3,
   "status": "staffed",
+  "notes": "optional multi-line annotation",
   "children": [ ... ]
 }
 ```
 
-`children` is recursive. The root holds an array of trees (multi-project).
+`children` is recursive. The root holds an array of projects (multi-project); each project records its `template` id, so whoever imports the JSON gets the same field labels.
 
 ## URL switches
 
 | User wants | Tell them |
 |---|---|
-| Switch language | append `?lang=zh` or `?lang=en` |
+| Switch language | append `?lang=zh`, `?lang=en` or `?lang=ja` |
 | Dark mode | auto-follows system; manual toggle in top-right |
 | Embed in Feishu / DingTalk / WPS | append `?embed=feishu` (compact layout) |
 | Multi-project | "New project" button on the top-left |
 | Share | JSON export button → send file |
 
-## What v0.1 does NOT do yet
+## Cloud collaboration (opt-in)
 
-- No real-time multi-user sync (v0.3 will add Supabase + RLS)
-- No node annotations / comments (v0.2)
-- No UI-level template presets (v0.2) — for now, describe templates from `references/templates.md` verbally
+By default everything stays in the browser (localStorage) and the app runs fully offline. To share a live tree with a team, configure Supabase once — see [SETUP.md](SETUP.md): email magic-link sign-in (no Google account needed), a personal workspace, 7-day invite links, realtime multi-user sync with incremental diffs. Without that config the Supabase SDK never loads.
+
+Not yet: native Feishu / DingTalk / WPS apps (v1.0) — use the `?embed=feishu` URL switch meanwhile.
 
 ## Source
 
