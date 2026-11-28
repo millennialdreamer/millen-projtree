@@ -1,6 +1,6 @@
 # Project Tree (ProjTree)
 
-[中文](./README.zh.md) · **English** · *日本語 (coming v1.0)*
+[中文](./README.zh.md) · **English** · 日本語 (in-app, `?lang=ja`)
 
 A minimalist single-HTML tool for building **collaborative org trees** — zero deps, double-click to run, Apple-grade UI.
 
