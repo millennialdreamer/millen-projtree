@@ -1,6 +1,6 @@
 ---
-name: projtree
-description: Open and guide use of projtree — a single-HTML, zero-dependency tool for editable recursive org/project trees with five-field nodes (name / lead / description / people / status). Use when the user wants to build an organizational chart, break down OKRs, decompose a project into a WBS, plan a customer pipeline tree, model a content calendar tree, or any hierarchical team-role-deliverable structure. Triggers — Chinese: 组织树 / 团队架构 / OKR 树 / 项目分解 / WBS / 客户管理树 / 内容矩阵 / 项目树. English: org chart / OKR breakdown / project decomposition / team structure / content tree / org tree.
+name: millen-projtree
+description: "Open and guide use of projtree — a single-HTML, zero-dependency tool for editable recursive org/project trees with five-field nodes (name / lead / description / people / status). Use when the user wants to build an organizational chart, break down OKRs, decompose a project into a WBS, plan a customer pipeline tree, model a content calendar tree, or any hierarchical team-role-deliverable structure. Triggers — Chinese: 组织树 / 团队架构 / OKR 树 / 项目分解 / WBS / 客户管理树 / 内容矩阵 / 项目树. English: org chart / OKR breakdown / project decomposition / team structure / content tree / org tree."
 ---
 
 # projtree — Collaborative Org Tree
@@ -14,7 +14,7 @@ Help the user create and edit a hierarchical tree where each node carries five f
 Prefer the live URL — zero install, works on any browser:
 
 ```
-https://millennialdreamer.github.io/projtree/
+https://millennialdreamer.github.io/millen-projtree/
 ```
 
 For offline use, open the bundled `index.html` directly (same file). Data persists in browser localStorage. JSON import/export to share or back up.
@@ -69,4 +69,4 @@ Not yet: native Feishu / DingTalk / WPS apps (v1.0) — use the `?embed=feishu` 
 
 ## Source
 
-GitHub: https://github.com/millennialdreamer/projtree (MIT, public)
+GitHub: https://github.com/millennialdreamer/millen-projtree (MIT, public)

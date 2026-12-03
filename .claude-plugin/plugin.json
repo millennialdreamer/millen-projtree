@@ -1,12 +1,13 @@
 {
-  "name": "projtree",
+  "name": "millen-projtree",
   "description": "Lightweight collaborative org-tree builder — single-HTML, zero deps, Apple-aesthetic. Editable recursive trees with five-field nodes, 12 field templates, node notes, and opt-in realtime cloud sync.",
   "version": "0.3.0",
   "author": {
-    "name": "millennialdreamer"
+    "name": "millennialdreamer",
+    "url": "https://github.com/millennialdreamer"
   },
-  "homepage": "https://millennialdreamer.github.io/projtree/",
-  "repository": "https://github.com/millennialdreamer/projtree",
+  "homepage": "https://millennialdreamer.github.io/millen-projtree/",
+  "repository": "https://github.com/millennialdreamer/millen-projtree",
   "license": "MIT",
   "keywords": [
     "org-tree",
@@ -17,5 +18,8 @@
     "single-html",
     "zero-deps",
     "apple-aesthetic"
+  ],
+  "skills": [
+    "./"
   ]
 }

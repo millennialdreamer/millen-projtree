@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "millen-projtree",
+  "owner": {
+    "name": "millennialdreamer",
+    "url": "https://github.com/millennialdreamer"
+  },
+  "description": "Install millen-projtree as a Claude plugin.",
+  "plugins": [
+    {
+      "name": "millen-projtree",
+      "source": "./",
+      "description": "Lightweight collaborative org-tree builder — single-HTML, zero deps, Apple-aesthetic. Editable recursive trees with five-field nodes, 12 field templates, node notes, and opt-in realtime cloud sync.",
+      "license": "MIT",
+      "keywords": [
+        "org-tree",
+        "okr",
+        "wbs",
+        "team-structure",
+        "collaborative",
+        "single-html",
+        "zero-deps",
+        "apple-aesthetic"
+      ]
+    }
+  ]
+}
