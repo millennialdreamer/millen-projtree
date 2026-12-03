@@ -1,39 +1,53 @@
 ---
 name: millen-projtree
-description: "Open and guide use of projtree — a single-HTML, zero-dependency tool for editable recursive org/project trees with five-field nodes (name / lead / description / people / status). Use when the user wants to build an organizational chart, break down OKRs, decompose a project into a WBS, plan a customer pipeline tree, model a content calendar tree, or any hierarchical team-role-deliverable structure. Triggers — Chinese: 组织树 / 团队架构 / OKR 树 / 项目分解 / WBS / 客户管理树 / 内容矩阵 / 项目树. English: org chart / OKR breakdown / project decomposition / team structure / content tree / org tree."
+description: "A way of thinking about structure, not a required app: break any team, goal or project into a recursive tree where every node answers the same few questions (what it is, who owns it, why it exists, how much is in it, how healthy it is), then build that tree in whatever the user already works in: a Markdown outline, a spreadsheet, Notion, a diagram, their own code, or the optional bundled single-file web page, which they are free to change. Use when the user wants an org chart, an OKR breakdown, a project decomposition (WBS), a customer pipeline tree, a content calendar tree, or any hierarchy of teams, roles, deliverables and status. Triggers: Chinese 组织树 / 团队架构 / OKR 树 / 项目分解 / WBS / 客户管理树 / 内容矩阵 / 项目树; English org chart / OKR breakdown / project decomposition / team structure / content tree / org tree."
 ---
 
-# projtree — Collaborative Org Tree
+# projtree: the tree idea
 
-## What this does
+projtree is an idea first. The bundled `index.html` is one way to use it, not the way. Never push the user into the page: start from the idea, build it in the tool they already use, and change anything that does not fit them.
 
-Help the user create and edit a hierarchical tree where each node carries five fields: name, lead, short description, headcount, staffing status (`staffed` / `partial` / `gap`).
+## The idea
 
-## How to deliver
+1. **One tree, any depth.** The top is the whole thing (a company, a goal, a launch). Each child is a piece of its parent. Keep splitting until every leaf is something one owner can act on.
+2. **Every node answers the same questions.** The default set is five fields:
+   - **name**: what this piece is called;
+   - **lead**: the single person who owns it;
+   - **desc**: one line on why it exists;
+   - **people** (or any number): how much is in it, such as headcount, hours or budget;
+   - **status**: how healthy it is.
+3. **Health is a small scale the team agrees on.** The default has three steps (fine / partly / missing). What each step means changes with the use case, so write the meanings down once.
+4. **Look at the gaps, not the boxes.** The tree is useful because it shows where a node has no owner, no people or a bad status, and how that rolls up.
 
-There is no hosted copy. Give the user their own:
+All of this is adjustable. Rename the fields, drop some, add others (deadline, budget, link, priority), use four status steps instead of three. Keep only the rule that every node at a level answers the same questions, so the tree can be compared and rolled up.
 
-1. Copy the bundled `index.html` (this skill's folder) to where they want it, e.g. `~/projtree/index.html`, and open it in a browser. Double-click works; no server needed. Data persists in that browser's localStorage; JSON import/export to share or back up.
-2. If they want a link the team can open, put that file on a static host they control (GitHub Pages, Netlify, Vercel, an intranet server). Same file, nothing to build.
-3. If they want live multi-user editing, walk them through [SETUP.md](SETUP.md) with their own Supabase project, then fill `SUPABASE_CONFIG` in their copy of `index.html` with their project URL and anon key. Never reuse someone else's project, and never paste a service_role key.
+## How to work with the user
 
-## Helping the user fill nodes
+1. Ask what the tree is for and where they want to keep it. Default to what they already use; offer the bundled page only if they have nothing or want a quick visual.
+2. Agree on the fields and the status scale before filling nodes. [references/templates.md](references/templates.md) has field meanings for common cases (org chart, OKR, WBS, customer pipeline, content calendar). Use them as starting points and edit freely.
+3. Fill top down, one node at a time: name, lead, desc, number, status. Keep extra context in notes rather than adding fields too early.
+4. When the tree is filled, point out the gaps: leaves without a lead, bad statuses, branches whose numbers do not add up.
 
-Walk the user through node by node. For each, ask in order:
+## Ways to build it (pick one, or the user's own)
 
-1. **name** — what is this team / objective / project called
-2. **lead** — who owns it (one person, even when shared)
-3. **desc** — one-line purpose
-4. **people** — current headcount (integer)
-5. **status** — staffed (all roles filled) / partial (some gaps) / gap (key roles missing)
+| Where | How the tree looks |
+|---|---|
+| Markdown or plain text | nested bullet list with fields after the name, e.g. `- Frontend · Lead: Ana · 4 · partial · builds shared UI` |
+| Spreadsheet | one row per node with `id`, `parent_id` and one column per field; filter by status to see gaps |
+| Notion, Obsidian, Feishu or another wiki | nested pages or toggles, or a database with a parent relation |
+| Diagram | Mermaid `flowchart TD` or a mind map, with status as colour |
+| Their own code | the JSON shape below, or their own schema |
+| The bundled page | copy `index.html` and open it in a browser; works offline |
 
-Different use cases need different field meanings. Pick a **field template** in the app and the field labels and status names adapt automatically. 12 built-in templates: `default` (General) · `org` · `okr` · `wbs` · `customer` (pipeline) · `content` (calendar) · `hiring` · `roadmap` · `risk` (register) · `event` · `gtd` · `strategy` (map). See [references/templates.md](references/templates.md) for how to interpret each field per use case.
+## The bundled page (optional, made to be changed)
 
-Each node can also carry **notes** — multi-line annotations shown under the description. Use them for context that doesn't fit the five fields (links, decisions, caveats).
+`index.html` is a single file with no build step and no dependencies. It stores data in the browser, imports and exports JSON, has 12 field templates, notes, search, undo and three languages (`?lang=zh|en|ja`). There is no hosted copy and no shared backend: whoever uses it runs their own copy.
 
-## Data shape
+The user may change it any way they like (MIT licence). [CUSTOMIZE.md](CUSTOMIZE.md) shows where to change field names, status names, templates, colours, the storage key and the cloud backend. When the user asks for something the page does not do, edit their copy of the file instead of telling them it cannot.
 
-JSON export and import use this structure:
+Live multi-user editing is opt-in: they create their own Supabase project and fill `SUPABASE_CONFIG` in their copy ([SETUP.md](SETUP.md)). Never reuse someone else's project, and never paste a service_role key.
+
+## JSON shape (a suggestion)
 
 ```json
 {
@@ -41,30 +55,14 @@ JSON export and import use this structure:
   "lead": "...",
   "desc": "...",
   "people": 3,
-  "status": "staffed",
+  "status": "fine",
   "notes": "optional multi-line annotation",
   "children": [ ... ]
 }
 ```
 
-`children` is recursive. The root holds an array of projects (multi-project); each project records its `template` id, so whoever imports the JSON gets the same field labels.
-
-## URL switches
-
-| User wants | Tell them |
-|---|---|
-| Switch language | append `?lang=zh`, `?lang=en` or `?lang=ja` |
-| Dark mode | auto-follows system; manual toggle in top-right |
-| Embed in Feishu / DingTalk / WPS | append `?embed=feishu` (compact layout) |
-| Multi-project | "New project" button on the top-left |
-| Share | JSON export button → send file |
-
-## Cloud collaboration (opt-in)
-
-By default everything stays in the browser (localStorage) and the app runs fully offline. To share a live tree with a team, configure Supabase once — see [SETUP.md](SETUP.md): email magic-link sign-in (no Google account needed), a personal workspace, 7-day invite links, realtime multi-user sync with incremental diffs. Each team runs its own project; there is no shared backend. Without that config the Supabase SDK never loads.
-
-Not yet: native Feishu / DingTalk / WPS apps (v1.0) — use the `?embed=feishu` URL switch meanwhile.
+`children` is recursive. Rename or add keys to suit the user's fields. The bundled page uses its own internal names (each project has a flat `nodes` list linked by `parent_id`; `director` is lead, `subtitle` is desc, `meta.people`, `meta.notes`, and `meta.badge` = `have` / `partial` / `gap` is status) inside `{"format": "projtree", "version": 2, "projects": [...]}`; each project keeps its `template` id so the field meanings travel with the data. Convert between the two when moving data in or out.
 
 ## Source
 
-GitHub: https://github.com/millennialdreamer/millen-projtree (MIT, public)
+GitHub: https://github.com/millennialdreamer/millen-projtree (MIT)

@@ -14,6 +14,10 @@ Want a shared link for your team? Put the same file on any static host you contr
 
 ![preview](./screenshots/preview.png)
 
+## It's an idea, not a lock-in
+
+projtree is a way to structure things: a tree of any depth where every node answers the same questions (what, who owns it, why, how much, how healthy). Use that idea in whatever you already use — a Markdown outline, a spreadsheet with a `parent_id` column, Notion, a diagram — or use this page. Fields, statuses, templates, colours, storage and backend are all yours to change: see [CUSTOMIZE.md](CUSTOMIZE.md).
+
 ## Features (v0.3)
 
 - **Editable recursive tree** — unlimited depth, full CRUD

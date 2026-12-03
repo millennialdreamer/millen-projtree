@@ -4,7 +4,7 @@
   "plugins": [
     {
       "name": "projtree",
-      "description": "Lightweight collaborative org-tree builder — single-HTML, zero deps, Apple-aesthetic",
+      "description": "A way to structure teams, goals and projects as recursive trees where every node answers the same questions. Use it in any tool you already have, or in the bundled single-file page, which you can change freely.",
       "version": "0.3.0",
       "path": "."
     }

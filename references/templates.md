@@ -1,6 +1,6 @@
 # Field templates by use case
 
-projtree v0.1 nodes have five fields. Interpret each field differently per use case. v0.2 will add UI presets; for now apply these conventions verbally with the user.
+Starting points, not rules. Each case gives one reading of the five default fields; rename, drop or add fields and change the status scale to fit the user. The bundled page ships 12 templates (these five plus hiring, roadmap, risk register, event, GTD and strategy map); in any other tool, just write the meanings down once.
 
 ## 1. Organizational chart
 
