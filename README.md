@@ -8,9 +8,9 @@ A minimalist single-HTML tool for building **collaborative org trees** — zero 
 
 ## Try it now
 
-**Live demo**: https://millennialdreamer.github.io/millen-projtree/
+Download `index.html` and double-click it. No server, no account, no hosted copy: data lives in your browser (localStorage), survives refresh, export to JSON anytime.
 
-Or just download `index.html` and double-click. Data lives in your browser (localStorage), survives refresh, export to JSON anytime.
+Want a shared link for your team? Put the same file on any static host you control (GitHub Pages, Netlify, your intranet) and, for live collaboration, point it at your own Supabase project — see [SETUP.md](SETUP.md). There is no central service; every team runs its own copy.
 
 ![preview](./screenshots/preview.png)
 

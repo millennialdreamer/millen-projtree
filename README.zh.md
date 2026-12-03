@@ -8,9 +8,9 @@
 
 ## 立刻试用
 
-无需下载，点击链接即可体验：https://millennialdreamer.github.io/millen-projtree/
+下载 `index.html`，双击打开即可。不用服务器、不用注册，也没有公共网址：数据保存在你自己的浏览器里（localStorage），刷新不丢，随时导出 JSON。
 
-支持浏览器本地运行，数据自动保存至本地存储，刷新页面数据不丢失。您可以直接下载 HTML 文件到本地双击打开，亦可部署至任意静态托管服务。
+团队要共用一个链接，就把同一个文件放到你自己的静态托管（GitHub Pages、Netlify、公司内网都行）；要多人实时协作，再接上你自己的 Supabase 项目，见 [SETUP.md](SETUP.md)。没有中心服务，每个团队各架一份。
 
 ## 核心功能
 

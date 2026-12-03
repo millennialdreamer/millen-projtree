@@ -11,13 +11,11 @@ Help the user create and edit a hierarchical tree where each node carries five f
 
 ## How to deliver
 
-Prefer the live URL — zero install, works on any browser:
+There is no hosted copy. Give the user their own:
 
-```
-https://millennialdreamer.github.io/millen-projtree/
-```
-
-For offline use, open the bundled `index.html` directly (same file). Data persists in browser localStorage. JSON import/export to share or back up.
+1. Copy the bundled `index.html` (this skill's folder) to where they want it, e.g. `~/projtree/index.html`, and open it in a browser. Double-click works; no server needed. Data persists in that browser's localStorage; JSON import/export to share or back up.
+2. If they want a link the team can open, put that file on a static host they control (GitHub Pages, Netlify, Vercel, an intranet server). Same file, nothing to build.
+3. If they want live multi-user editing, walk them through [SETUP.md](SETUP.md) with their own Supabase project, then fill `SUPABASE_CONFIG` in their copy of `index.html` with their project URL and anon key. Never reuse someone else's project, and never paste a service_role key.
 
 ## Helping the user fill nodes
 
@@ -63,7 +61,7 @@ JSON export and import use this structure:
 
 ## Cloud collaboration (opt-in)
 
-By default everything stays in the browser (localStorage) and the app runs fully offline. To share a live tree with a team, configure Supabase once — see [SETUP.md](SETUP.md): email magic-link sign-in (no Google account needed), a personal workspace, 7-day invite links, realtime multi-user sync with incremental diffs. Without that config the Supabase SDK never loads.
+By default everything stays in the browser (localStorage) and the app runs fully offline. To share a live tree with a team, configure Supabase once — see [SETUP.md](SETUP.md): email magic-link sign-in (no Google account needed), a personal workspace, 7-day invite links, realtime multi-user sync with incremental diffs. Each team runs its own project; there is no shared backend. Without that config the Supabase SDK never loads.
 
 Not yet: native Feishu / DingTalk / WPS apps (v1.0) — use the `?embed=feishu` URL switch meanwhile.
 

@@ -21,13 +21,14 @@
 
 ---
 
-## 第 3 步：（已完成）邮件认证默认开启，无需额外配置
+## 第 3 步：填登录跳转地址
 
-Supabase 默认启用 Email 认证，Magic Link 开箱即用，无需任何 OAuth 配置。
+Supabase 默认启用 Email 认证，Magic Link 开箱即用，无需任何 OAuth 配置。只要告诉它登录后跳回哪里：
 
-- **Site URL** 已通过 API 配置为 `https://millennialdreamer.github.io/millen-projtree/`
-- **允许的重定向 URL** 已包含本地测试地址 `http://localhost:8742`
-- 用户点击登录 → 输入邮箱 → 收到 Magic Link 邮件 → 点击链接完成登录，全程无需 Google 账号
+1. 控制台 → **Authentication → URL Configuration**
+2. **Site URL** 填你自己放这个文件的地址，比如 `https://<你的用户名>.github.io/<仓库名>/`；只在本机用就填 `http://localhost:8742`
+3. **Redirect URLs** 加上同样的地址（本机测试再加 `http://localhost:8742`）
+4. 保存。用户点击登录 → 输入邮箱 → 收到 Magic Link 邮件 → 点击链接回到你的页面，全程无需 Google 账号
 
 ---
 
@@ -64,4 +65,5 @@ const SUPABASE_CONFIG = {
 - **纯离线模式**：`SUPABASE_CONFIG.url` 为空时，云端功能完全关闭，Supabase SDK 不会加载，不影响双击本地运行
 - **数据迁移**：首次登录时，本地已有数据会自动同步到云端
 - **权限模型**：工作区 owner 可邀请成员、删除项目；editor 可新建/编辑/删除节点
+- **各架各的**：本项目没有公共网址也没有公共后端，每个团队用自己的静态托管和自己的 Supabase 项目；免费版 Supabase 项目一周没人用会自动暂停，到控制台点恢复即可
 - **anon key 安全**：anon key 是公开的，Supabase RLS（行级安全）保护数据，未登录用户只能读取邀请令牌
