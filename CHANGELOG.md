@@ -21,4 +21,3 @@ Existing installs: run `supabase-setup.sql` again. It is now idempotent (policie
 - READMEs now start from the method (a tree where every node answers the same questions) and present `index.html` as an optional reference; pricing talk removed.
 - English setup guide `SETUP.md`; the Chinese guide moved to `SETUP.zh.md`, and each README links to its own language.
 - Removed the stale root `marketplace.json`; the plugin marketplace is `.claude-plugin/marketplace.json`, which now carries the version.
-- Added Dependabot for GitHub Actions.
