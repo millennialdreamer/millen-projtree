@@ -2,23 +2,23 @@
 
 [中文](./README.zh.md) · **English** · 日本語 (in-app, `?lang=ja`)
 
-A minimalist single-HTML tool for building **collaborative org trees** — zero deps, double-click to run, Apple-grade UI.
+**projtree is a way to break things down, not an app you have to adopt.** Take any team, goal or project and split it into a tree of any depth, where every node answers the same few questions: what it is, who owns it, why it exists, how much is in it, and how healthy it is. Keep splitting until every leaf is something one person can act on.
 
-> Outliner tools (Workflowy/Roam/Tana) are personal-note style. Mind-map tools (Xmind/Miro) are draw-style. **Nobody does "collaborative org tree where people, roles, deliverables, and status all hang on nodes" — that's the gap projtree fills.**
+You can do that in whatever you already use — a Markdown outline, a spreadsheet with a `parent_id` column, Notion, a diagram, your own code. Fields, statuses, templates and storage are all yours to change: see [CUSTOMIZE.md](CUSTOMIZE.md).
 
-## Try it now
+> Outliners (Workflowy/Roam/Tana) are for personal notes; mind maps (Xmind/Miro) are for drawing. The gap projtree fills is a **shared tree where people, roles, deliverables and status all hang on the nodes**.
 
-Download `index.html` and double-click it. No server, no account, no hosted copy: data lives in your browser (localStorage), survives refresh, export to JSON anytime.
+## Optional: the reference web page
 
-Want a shared link for your team? Put the same file on any static host you control (GitHub Pages, Netlify, your intranet) and, for live collaboration, point it at your own Supabase project — see [SETUP.md](SETUP.md). There is no central service; every team runs its own copy.
+This repo also ships `index.html`, a single-file page that implements the idea. It is a reference, not a requirement — copy it, change it, or ignore it.
+
+Download it and double-click it. No server, no account, no hosted copy: data lives in your browser (localStorage), survives refresh, and exports to JSON anytime.
+
+For a shared link, put the same file on any static host you control (GitHub Pages, Netlify, your intranet); for live collaboration, point it at your own Supabase project — see [SETUP.md](SETUP.md). There is no central service; every team runs its own copy.
 
 ![preview](./screenshots/preview.png)
 
-## It's an idea, not a lock-in
-
-projtree is a way to structure things: a tree of any depth where every node answers the same questions (what, who owns it, why, how much, how healthy). Use that idea in whatever you already use — a Markdown outline, a spreadsheet with a `parent_id` column, Notion, a diagram — or use this page. Fields, statuses, templates, colours, storage and backend are all yours to change: see [CUSTOMIZE.md](CUSTOMIZE.md).
-
-## Features (v0.3)
+## What the reference page does (v0.3)
 
 - **Editable recursive tree** — unlimited depth, full CRUD
 - **Undo / redo** — 60-step history, `⌘Z` / `⌘⇧Z`, toolbar buttons (collab-safe: cleared on remote sync)
@@ -43,14 +43,16 @@ claude plugin marketplace add millennialdreamer/millen-projtree
 claude plugin install millen-projtree@millen-projtree
 ```
 
-Then in any Claude Code / Claude Cowork session just say "build me an OKR tree" / "lay out our team org chart" / "decompose this project into a WBS" — Claude will open projtree and walk you through filling nodes.
+Then in any Claude Code / Claude Cowork session just say "build me an OKR tree" / "lay out our team org chart" / "decompose this project into a WBS" — Claude will lay out the tree in the tool you already use, or in the bundled page if you want it.
 
 ## Roadmap
 
 - ✅ **v0.1** — single-HTML MVP, five-field nodes, Apple UI, i18n, localStorage, JSON import/export
 - ✅ **v0.2** — field-template system (6 templates) · node annotations · baseline specs in JSON export
 - ✅ **v0.3** — Supabase cloud collaboration: email magic link login (no Google account required), workspace, invite link, realtime multi-user sync, local-first offline
-- **v1.0** — Feishu / DingTalk / WPS embedded apps, marketplace listings, pricing rollout
+- **Next** — Feishu / DingTalk / WPS embedded layouts
+
+See [CHANGELOG.md](CHANGELOG.md) for details.
 
 ## Use cases
 

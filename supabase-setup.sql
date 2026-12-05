@@ -1,13 +1,16 @@
 -- ===========================================================
--- projtree v0.3 · Supabase 数据库初始化脚本
--- 在 Supabase Dashboard → SQL Editor 中粘贴并运行
+-- projtree v0.3 · Supabase database setup
+-- Paste into Supabase Dashboard → SQL Editor and run.
+-- Safe to run again: tables, functions, policies and triggers are
+-- created or replaced idempotently, so re-running it on an older
+-- install also replaces the old, looser policies.
 -- ===========================================================
 
 -- ---------------------------------------------------------------
--- 1. 表结构
+-- 1. Tables
 -- ---------------------------------------------------------------
 
--- 工作区：每个用户注册后自动获得一个个人工作区
+-- Workspaces: every user gets a personal workspace on sign-up
 CREATE TABLE IF NOT EXISTS public.workspaces (
   id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   name       text        NOT NULL,
@@ -15,7 +18,7 @@ CREATE TABLE IF NOT EXISTS public.workspaces (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- 工作区成员（含创建者自身）
+-- Workspace members (including the creator)
 CREATE TABLE IF NOT EXISTS public.workspace_members (
   workspace_id uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
   user_id      uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -25,7 +28,7 @@ CREATE TABLE IF NOT EXISTS public.workspace_members (
   PRIMARY KEY (workspace_id, user_id)
 );
 
--- 项目（对应 localStorage 里的 project）
+-- Projects (the `project` objects kept in localStorage)
 CREATE TABLE IF NOT EXISTS public.projects (
   id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id uuid        NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
@@ -36,7 +39,7 @@ CREATE TABLE IF NOT EXISTS public.projects (
   updated_at   timestamptz NOT NULL DEFAULT now()
 );
 
--- 节点（扁平存储，parent_id 构建树）
+-- Nodes (stored flat; parent_id builds the tree)
 CREATE TABLE IF NOT EXISTS public.nodes (
   id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id  uuid        NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
@@ -49,12 +52,12 @@ CREATE TABLE IF NOT EXISTS public.nodes (
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now(),
   updated_by  uuid        REFERENCES auth.users(id),
-  rev         integer     NOT NULL DEFAULT 0   -- v0.3: 乐观锁版本号 (任务 1-b 同节点冲突检测预留)
+  rev         integer     NOT NULL DEFAULT 0   -- optimistic-lock revision (reserved)
 );
--- 【已建过表的迁移】若 nodes 表已存在且没有 rev 列，单独执行一次：
---   ALTER TABLE public.nodes ADD COLUMN IF NOT EXISTS rev integer NOT NULL DEFAULT 0;
+-- Older installs whose nodes table predates the rev column:
+ALTER TABLE public.nodes ADD COLUMN IF NOT EXISTS rev integer NOT NULL DEFAULT 0;
 
--- 邀请令牌（7 天有效，单次使用）
+-- Invite tokens (valid 7 days, single use, always grant 'editor')
 CREATE TABLE IF NOT EXISTS public.invite_tokens (
   token        text        PRIMARY KEY DEFAULT encode(gen_random_bytes(18), 'hex'),
   workspace_id uuid        NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
@@ -67,11 +70,12 @@ CREATE TABLE IF NOT EXISTS public.invite_tokens (
 );
 
 -- ---------------------------------------------------------------
--- 2. 辅助函数（security definer 避免 RLS 递归）
+-- 2. Helper functions (SECURITY DEFINER avoids RLS recursion)
 -- ---------------------------------------------------------------
 
 CREATE OR REPLACE FUNCTION public.is_workspace_member(wid uuid)
-RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE AS $$
+RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE
+SET search_path = '' AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.workspace_members
     WHERE workspace_id = wid AND user_id = auth.uid()
@@ -79,21 +83,23 @@ RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION public.is_workspace_owner(wid uuid)
-RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE AS $$
+RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE
+SET search_path = '' AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.workspace_members
     WHERE workspace_id = wid AND user_id = auth.uid() AND role = 'owner'
   );
 $$;
 
--- 通过 project_id 判断是否是成员（节点层用）
+-- Workspace of a project (used by the node policies)
 CREATE OR REPLACE FUNCTION public.project_workspace_id(pid uuid)
-RETURNS uuid LANGUAGE sql SECURITY DEFINER STABLE AS $$
+RETURNS uuid LANGUAGE sql SECURITY DEFINER STABLE
+SET search_path = '' AS $$
   SELECT workspace_id FROM public.projects WHERE id = pid;
 $$;
 
 -- ---------------------------------------------------------------
--- 3. RLS (Row Level Security)
+-- 3. Row Level Security
 -- ---------------------------------------------------------------
 
 ALTER TABLE public.workspaces         ENABLE ROW LEVEL SECURITY;
@@ -103,129 +109,254 @@ ALTER TABLE public.nodes              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.invite_tokens      ENABLE ROW LEVEL SECURITY;
 
 -- workspaces
+DROP POLICY IF EXISTS "members see workspace" ON public.workspaces;
 CREATE POLICY "members see workspace"
   ON public.workspaces FOR SELECT
-  USING (public.is_workspace_member(id));
+  USING (owner_id = auth.uid() OR public.is_workspace_member(id));
 
+DROP POLICY IF EXISTS "auth users create workspace" ON public.workspaces;
 CREATE POLICY "auth users create workspace"
   ON public.workspaces FOR INSERT
   WITH CHECK (owner_id = auth.uid());
 
+DROP POLICY IF EXISTS "owner updates workspace" ON public.workspaces;
 CREATE POLICY "owner updates workspace"
   ON public.workspaces FOR UPDATE
-  USING (public.is_workspace_owner(id));
+  USING (public.is_workspace_owner(id))
+  WITH CHECK (public.is_workspace_owner(id));
 
+DROP POLICY IF EXISTS "owner deletes workspace" ON public.workspaces;
 CREATE POLICY "owner deletes workspace"
   ON public.workspaces FOR DELETE
   USING (public.is_workspace_owner(id));
 
 -- workspace_members
+DROP POLICY IF EXISTS "members see members" ON public.workspace_members;
 CREATE POLICY "members see members"
   ON public.workspace_members FOR SELECT
   USING (public.is_workspace_member(workspace_id));
 
--- 自己可以插入自己（新建工作区 + 接受邀请）
-CREATE POLICY "insert self as member"
+-- Membership rows are not inserted freely:
+--   * the creator's 'owner' row is added by the on_workspace_created trigger (section 5);
+--   * invitees join through public.redeem_invite(token), which only grants 'editor'.
+-- The old "insert self as member" policy let any signed-in user add themselves
+-- to any workspace with any role, including 'owner', so it is dropped here.
+DROP POLICY IF EXISTS "insert self as member" ON public.workspace_members;
+-- The only direct insert allowed: the workspace's own creator, for themselves, as 'owner'.
+DROP POLICY IF EXISTS "creator inserts self as owner" ON public.workspace_members;
+CREATE POLICY "creator inserts self as owner"
   ON public.workspace_members FOR INSERT
-  WITH CHECK (user_id = auth.uid());
+  WITH CHECK (
+    user_id = auth.uid()
+    AND role = 'owner'
+    AND EXISTS (
+      SELECT 1 FROM public.workspaces w
+      WHERE w.id = workspace_id AND w.owner_id = auth.uid()
+    )
+  );
 
+DROP POLICY IF EXISTS "owner removes members" ON public.workspace_members;
 CREATE POLICY "owner removes members"
   ON public.workspace_members FOR DELETE
   USING (public.is_workspace_owner(workspace_id) OR user_id = auth.uid());
 
 -- projects
+DROP POLICY IF EXISTS "members see projects" ON public.projects;
 CREATE POLICY "members see projects"
   ON public.projects FOR SELECT
   USING (public.is_workspace_member(workspace_id));
 
+DROP POLICY IF EXISTS "members create projects" ON public.projects;
 CREATE POLICY "members create projects"
   ON public.projects FOR INSERT
   WITH CHECK (public.is_workspace_member(workspace_id));
 
+DROP POLICY IF EXISTS "members update projects" ON public.projects;
 CREATE POLICY "members update projects"
   ON public.projects FOR UPDATE
-  USING (public.is_workspace_member(workspace_id));
+  USING (public.is_workspace_member(workspace_id))
+  WITH CHECK (public.is_workspace_member(workspace_id));
 
+DROP POLICY IF EXISTS "owner deletes projects" ON public.projects;
 CREATE POLICY "owner deletes projects"
   ON public.projects FOR DELETE
   USING (public.is_workspace_owner(workspace_id));
 
 -- nodes
+DROP POLICY IF EXISTS "members see nodes" ON public.nodes;
 CREATE POLICY "members see nodes"
   ON public.nodes FOR SELECT
   USING (public.is_workspace_member(public.project_workspace_id(project_id)));
 
+DROP POLICY IF EXISTS "members create nodes" ON public.nodes;
 CREATE POLICY "members create nodes"
   ON public.nodes FOR INSERT
   WITH CHECK (public.is_workspace_member(public.project_workspace_id(project_id)));
 
+DROP POLICY IF EXISTS "members update nodes" ON public.nodes;
 CREATE POLICY "members update nodes"
   ON public.nodes FOR UPDATE
-  USING (public.is_workspace_member(public.project_workspace_id(project_id)));
+  USING (public.is_workspace_member(public.project_workspace_id(project_id)))
+  WITH CHECK (public.is_workspace_member(public.project_workspace_id(project_id)));
 
+DROP POLICY IF EXISTS "members delete nodes" ON public.nodes;
 CREATE POLICY "members delete nodes"
   ON public.nodes FOR DELETE
   USING (public.is_workspace_member(public.project_workspace_id(project_id)));
 
--- invite_tokens
+-- invite_tokens: only workspace owners create, see and delete invites.
+-- Redeeming goes through public.redeem_invite(token); there is no UPDATE policy.
+DROP POLICY IF EXISTS "owner creates invite" ON public.invite_tokens;
 CREATE POLICY "owner creates invite"
   ON public.invite_tokens FOR INSERT
   WITH CHECK (public.is_workspace_owner(workspace_id) AND created_by = auth.uid());
 
-CREATE POLICY "members see invites"
+-- The old "members see invites" policy ended in `OR true`, so every token was
+-- readable by everyone; it is replaced by an owner-only policy.
+DROP POLICY IF EXISTS "members see invites" ON public.invite_tokens;
+DROP POLICY IF EXISTS "owner sees invites" ON public.invite_tokens;
+CREATE POLICY "owner sees invites"
   ON public.invite_tokens FOR SELECT
-  USING (public.is_workspace_member(workspace_id) OR true);
-  -- 注意: 接受邀请的用户还不是成员, 允许 SELECT 所有有效 token
+  USING (public.is_workspace_owner(workspace_id));
 
-CREATE POLICY "anyone redeems unused token"
-  ON public.invite_tokens FOR UPDATE
-  USING (used_by IS NULL AND expires_at > now())
-  WITH CHECK (used_by = auth.uid());
+DROP POLICY IF EXISTS "anyone redeems unused token" ON public.invite_tokens;
 
--- ---------------------------------------------------------------
--- 4. Realtime (允许订阅变更)
--- ---------------------------------------------------------------
-
-ALTER PUBLICATION supabase_realtime ADD TABLE public.projects;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.nodes;
+DROP POLICY IF EXISTS "owner deletes invite" ON public.invite_tokens;
+CREATE POLICY "owner deletes invite"
+  ON public.invite_tokens FOR DELETE
+  USING (public.is_workspace_owner(workspace_id));
 
 -- ---------------------------------------------------------------
--- 5. 触发器：新用户注册时自动建工作区 + 加入为 owner
+-- 4. Redeem an invite (checked on the server)
 -- ---------------------------------------------------------------
+-- Checks that the token exists, is unused and has not expired, marks it used
+-- and adds the caller as 'editor'. Returns the workspace id.
+-- Errors (the message text): not_authenticated, invite_invalid,
+-- invite_used, invite_expired.
+
+CREATE OR REPLACE FUNCTION public.redeem_invite(p_token text)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER VOLATILE
+SET search_path = '' AS $$
+DECLARE
+  uid uuid := auth.uid();
+  tk  public.invite_tokens%ROWTYPE;
+BEGIN
+  IF uid IS NULL THEN
+    RAISE EXCEPTION 'not_authenticated' USING ERRCODE = '28000';
+  END IF;
+
+  SELECT * INTO tk FROM public.invite_tokens
+  WHERE token = p_token
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'invite_invalid';
+  END IF;
+
+  -- Already a member (for example the link was opened twice):
+  -- nothing to do, and the token is not consumed.
+  IF EXISTS (SELECT 1 FROM public.workspace_members
+             WHERE workspace_id = tk.workspace_id AND user_id = uid) THEN
+    RETURN tk.workspace_id;
+  END IF;
+
+  IF tk.used_by IS NOT NULL THEN
+    RAISE EXCEPTION 'invite_used';
+  END IF;
+  IF tk.expires_at <= now() THEN
+    RAISE EXCEPTION 'invite_expired';
+  END IF;
+
+  UPDATE public.invite_tokens
+     SET used_by = uid, used_at = now()
+   WHERE token = tk.token;
+
+  INSERT INTO public.workspace_members (workspace_id, user_id, role)
+  VALUES (tk.workspace_id, uid, 'editor')
+  ON CONFLICT (workspace_id, user_id) DO NOTHING;
+
+  RETURN tk.workspace_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.redeem_invite(text) FROM PUBLIC;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.redeem_invite(text) FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.redeem_invite(text) TO authenticated';
+  END IF;
+END;
+$$;
+
+-- ---------------------------------------------------------------
+-- 5. Triggers: whoever creates a workspace becomes its owner;
+--    a new user gets a personal workspace
+-- ---------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.handle_new_workspace()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = '' AS $$
+BEGIN
+  INSERT INTO public.workspace_members (workspace_id, user_id, role)
+  VALUES (NEW.id, NEW.owner_id, 'owner')
+  ON CONFLICT (workspace_id, user_id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_workspace_created ON public.workspaces;
+CREATE TRIGGER on_workspace_created
+  AFTER INSERT ON public.workspaces
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_workspace();
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = '' AS $$
 DECLARE
-  ws_id uuid;
   display_name text;
 BEGIN
-  -- 取昵称 (Google OAuth 带 full_name, email fallback)
+  -- Display name: OAuth full_name / name, else the part of the email before @
   display_name := COALESCE(
     NEW.raw_user_meta_data->>'full_name',
     NEW.raw_user_meta_data->>'name',
     SPLIT_PART(NEW.email, '@', 1)
   );
 
-  -- 建个人工作区
+  -- Personal workspace; on_workspace_created adds the 'owner' membership
   INSERT INTO public.workspaces (name, owner_id)
-  VALUES (display_name || ' 的工作区', NEW.id)
-  RETURNING id INTO ws_id;
-
-  -- 加入为 owner
-  INSERT INTO public.workspace_members (workspace_id, user_id, role)
-  VALUES (ws_id, NEW.id, 'owner');
+  VALUES (display_name || ' 的工作区', NEW.id);
 
   RETURN NEW;
 END;
 $$;
 
--- 挂触发器 (幂等)
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
 -- ---------------------------------------------------------------
--- 完成！下一步：在 Supabase Dashboard → Authentication → Providers
--- 开启 Google OAuth，填入 Google Cloud Console 的 Client ID 和 Secret
+-- 6. Realtime (subscribe to changes; skipped if already added)
+-- ---------------------------------------------------------------
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables
+                 WHERE pubname = 'supabase_realtime'
+                   AND schemaname = 'public' AND tablename = 'projects') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.projects;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables
+                 WHERE pubname = 'supabase_realtime'
+                   AND schemaname = 'public' AND tablename = 'nodes') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.nodes;
+  END IF;
+END;
+$$;
+
+-- ---------------------------------------------------------------
+-- Done. Next: Authentication → URL Configuration (see SETUP.md).
 -- ---------------------------------------------------------------

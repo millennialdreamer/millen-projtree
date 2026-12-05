@@ -1,69 +1,72 @@
-# projtree v0.3 · Supabase 云端协作配置教程
+# projtree v0.3 · Supabase collaboration setup
 
-五步完成配置，总耗时约 10 分钟。
+**English** · [中文](./SETUP.zh.md)
 
----
-
-## 第 1 步：创建 Supabase 项目
-
-1. 打开 [https://supabase.com](https://supabase.com) → 登录 → **New project**
-2. 填写项目名（如 `projtree`）、数据库密码、选离你最近的区域
-3. 等待项目初始化完成（约 1 分钟）
+This is optional. The reference page works fully offline without it. Five steps, about 10 minutes.
 
 ---
 
-## 第 2 步：运行数据库初始化脚本
+## Step 1: Create a Supabase project
 
-1. 在 Supabase 控制台左侧菜单 → **SQL Editor**
-2. 点击 **New query**
-3. 将 `supabase-setup.sql` 全文粘贴进去，点击 **Run**
-4. 看到 `Success. No rows returned` 即可
-
----
-
-## 第 3 步：填登录跳转地址
-
-Supabase 默认启用 Email 认证，Magic Link 开箱即用，无需任何 OAuth 配置。只要告诉它登录后跳回哪里：
-
-1. 控制台 → **Authentication → URL Configuration**
-2. **Site URL** 填你自己放这个文件的地址，比如 `https://<你的用户名>.github.io/<仓库名>/`；只在本机用就填 `http://localhost:8742`
-3. **Redirect URLs** 加上同样的地址（本机测试再加 `http://localhost:8742`）
-4. 保存。用户点击登录 → 输入邮箱 → 收到 Magic Link 邮件 → 点击链接回到你的页面，全程无需 Google 账号
+1. Open [https://supabase.com](https://supabase.com) → sign in → **New project**
+2. Enter a project name (for example `projtree`), a database password, and the region closest to you
+3. Wait for the project to finish initialising (about a minute)
 
 ---
 
-## 第 4 步：填入配置到 index.html
+## Step 2: Run the database setup script
 
-在 `index.html` 找到以下代码块（约 700 行处）：
+1. In the Supabase dashboard sidebar → **SQL Editor**
+2. Click **New query**
+3. Paste the whole of `supabase-setup.sql` and click **Run**
+4. `Success. No rows returned` means it worked. The script is safe to run again; when upgrading from an older version, run it once more to replace the old, looser access rules
+
+---
+
+## Step 3: Set the sign-in redirect URL
+
+Supabase enables email sign-in by default, so magic links work without any OAuth setup. You only need to tell it where to send people back after they sign in:
+
+1. Dashboard → **Authentication → URL Configuration**
+2. **Site URL**: the address where you host the file, for example `https://<your-username>.github.io/<repo>/`; for local use only, `http://localhost:8742`
+3. **Redirect URLs**: add the same address (and `http://localhost:8742` for local testing)
+4. Save. Users click sign in → enter their email → receive a magic link → click it and land back on your page. No Google account needed
+
+---
+
+## Step 4: Put the config into index.html
+
+In `index.html`, find this block (around line 1660):
 
 ```javascript
 const SUPABASE_CONFIG = {
-  url: '',   // e.g. 'https://xxxxxxxxxxxx.supabase.co'
-  key: '',   // Supabase anon/public key (非 secret key!)
+  url: '',   // your own project, e.g. 'https://xxxxxxxxxxxx.supabase.co'
+  key: '',   // its anon / public key (never the service_role key)
 };
 ```
 
-- `url`：Supabase 控制台 → **Project Settings → API → Project URL**
-- `key`：同页面 → **Project API keys → anon / public**（这是公开 key，可以放前端）
+- `url`: Dashboard → **Project Settings → API → Project URL**
+- `key`: same page → **Project API keys → anon / public** (this key is meant to be public and can live in the page)
 
-填好后保存文件。
-
----
-
-## 第 5 步：测试
-
-1. 用 `python3 -m http.server 8742` 启动本地服务（或部署到 GitHub Pages）
-2. 打开 `http://localhost:8742`，topbar 右侧应出现 **登录** 按钮
-3. 点击 → 输入邮箱 → 查收 Magic Link 邮件 → 点击链接完成登录 → 按钮变成已登录状态
-4. 点击 **邀请成员** → 复制链接 → 用另一个浏览器打开链接 → 用不同邮箱登录 → 成功加入工作区
-5. 两个浏览器同时编辑，变更会在约 300ms 内实时同步
+Save the file.
 
 ---
 
-## 注意事项
+## Step 5: Test
 
-- **纯离线模式**：`SUPABASE_CONFIG.url` 为空时，云端功能完全关闭，Supabase SDK 不会加载，不影响双击本地运行
-- **数据迁移**：首次登录时，本地已有数据会自动同步到云端
-- **权限模型**：工作区 owner 可邀请成员、删除项目；editor 可新建/编辑/删除节点
-- **各架各的**：本项目没有公共网址也没有公共后端，每个团队用自己的静态托管和自己的 Supabase 项目；免费版 Supabase 项目一周没人用会自动暂停，到控制台点恢复即可
-- **anon key 安全**：anon key 是公开的，Supabase RLS（行级安全）保护数据，未登录用户只能读取邀请令牌
+1. Serve the folder locally with `python3 -m http.server 8742` (or deploy it to GitHub Pages)
+2. Open `http://localhost:8742`; a **Sign in** button should appear on the right of the top bar
+3. Click it → enter your email → open the magic link → you are signed in
+4. Click **Invite members** → copy the link → open it in another browser → sign in with a different email → you join the workspace
+5. Edit in both browsers at once; changes sync within about 300 ms
+
+---
+
+## Notes
+
+- **Offline mode**: with `SUPABASE_CONFIG.url` empty, cloud features are off and the Supabase SDK never loads; double-clicking the file still works
+- **Migration**: on first sign-in, data already in the browser is pushed to the cloud
+- **Roles**: a workspace owner can invite members and delete projects; an editor can create, edit and delete nodes
+- **Run your own**: there is no public site or shared backend; each team uses its own static hosting and its own Supabase project. Free Supabase projects pause after a week without activity; resume them from the dashboard
+- **anon key safety**: the anon key is public; data is protected by Supabase row-level security. Only members of a workspace can read or write its data, and only the workspace owner can see its invite tokens
+- **Joining a workspace**: invitees join through the database function `redeem_invite(token)`. Whether the token exists, has been used or has expired is checked on the server, and joining always grants the `editor` role; nobody can write themselves into someone else's workspace directly

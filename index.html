@@ -1813,7 +1813,7 @@ async function ensureWorkspace(){
       .select().single();
     if(wsErr) throw wsErr;
     cloud.workspaceId = ws.id;
-    await cloud.sb.from('workspace_members').insert({ workspace_id: ws.id, user_id: uid, role: 'owner' });
+    // owner 成员行由数据库触发器 on_workspace_created 自动加上
   }
   const { data: members } = await cloud.sb.from('workspace_members')
     .select('user_id, role, joined_at').eq('workspace_id', cloud.workspaceId);
@@ -1996,20 +1996,17 @@ async function createInvite(){
 async function redeemInvite(token){
   if(!cloud.sb || !cloud.session) return;
   try{
-    const { data: tk, error: tkErr } = await cloud.sb.from('invite_tokens')
-      .select('workspace_id, role, used_by, expires_at')
-      .eq('token', token).single();
-    if(tkErr || !tk){ toast(t('invite_invalid')); return; }
-    if(tk.used_by){ toast(t('invite_used')); return; }
-    if(new Date(tk.expires_at) < new Date()){ toast(t('invite_expired')); return; }
-    await cloud.sb.from('invite_tokens')
-      .update({ used_by: cloud.session.user.id, used_at: now() }).eq('token', token);
-    await cloud.sb.from('workspace_members').upsert({
-      workspace_id: tk.workspace_id,
-      user_id: cloud.session.user.id,
-      role: tk.role,
-    }, { onConflict: 'workspace_id,user_id' });
-    cloud.workspaceId = tk.workspace_id;
+    // 校验在服务端：redeem_invite 检查 token 存在、未用、未过期，并只以 editor 身份加入
+    const { data: workspaceId, error } = await cloud.sb.rpc('redeem_invite', { p_token: token });
+    if(error){
+      const msg = String(error.message || '');
+      if(msg.includes('invite_used')) toast(t('invite_used'));
+      else if(msg.includes('invite_expired')) toast(t('invite_expired'));
+      else toast(t('invite_invalid'));
+      return;
+    }
+    if(!workspaceId){ toast(t('invite_invalid')); return; }
+    cloud.workspaceId = workspaceId;
     toast(t('invite_joined'));
     // 清除 URL 中的 invite 参数
     const url = new URL(location.href);
