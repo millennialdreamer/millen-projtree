@@ -1,0 +1,39 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skill, plugin manifest, page and links
+        run: |
+          python3 - <<'PY'
+          import json, re, os, sys, html.parser
+          bad = []
+          s = open("SKILL.md", encoding="utf-8").read()
+          m = re.match(r"---\n(.*?)\n---\n", s, re.S)
+          if not m: bad.append("SKILL.md: no front matter")
+          else:
+              fm = m.group(1)
+              for k in ("name:", "description:"):
+                  if k not in fm: bad.append(f"SKILL.md: missing {k}")
+          for p in os.listdir(".claude-plugin"):
+              if p.endswith(".json"):
+                  try: json.load(open(os.path.join(".claude-plugin", p)))
+                  except Exception as e: bad.append(f"{p}: {e}")
+          page = open("index.html", encoding="utf-8").read()
+          html.parser.HTMLParser().feed(page)
+          if "<title>" not in page: bad.append("index.html: no <title>")
+          for md in [f for f in os.listdir(".") if f.endswith(".md")]:
+              for link in re.findall(r"\]\((?!https?:|#|mailto:)([^)\s#?]+)", open(md, encoding="utf-8").read()):
+                  if not os.path.exists(link): bad.append(f"{md}: broken link {link}")
+          print("\n".join(bad) or "all good")
+          sys.exit(1 if bad else 0)
+          PY
