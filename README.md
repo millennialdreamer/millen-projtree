@@ -1,12 +1,23 @@
-# Project Tree (ProjTree)
-
 [中文](./README.zh.md) · **English** · 日本語 (in-app, `?lang=ja`)
+
+# millen-projtree (Project Tree)
 
 **projtree is a way to break things down, not an app you have to adopt.** Take any team, goal or project and split it into a tree of any depth, where every node answers the same few questions: what it is, who owns it, why it exists, how much is in it, and how healthy it is. Keep splitting until every leaf is something one person can act on.
 
 You can do that in whatever you already use — a Markdown outline, a spreadsheet with a `parent_id` column, Notion, a diagram, your own code. Fields, statuses, templates and storage are all yours to change: see [CUSTOMIZE.md](CUSTOMIZE.md).
 
 > Outliners (Workflowy/Roam/Tana) are for personal notes; mind maps (Xmind/Miro) are for drawing. The gap projtree fills is a **shared tree where people, roles, deliverables and status all hang on the nodes**.
+
+## Install
+
+**Claude Code**, as a plugin:
+
+```bash
+claude plugin marketplace add millennialdreamer/millen-projtree
+claude plugin install millen-projtree@millen-projtree
+```
+
+Then in any Claude Code / Claude Cowork session just say "build me an OKR tree" / "lay out our team org chart" / "decompose this project into a WBS" — Claude will lay out the tree in the tool you already use, or in the bundled page if you want it.
 
 ## Optional: the reference web page
 
@@ -36,15 +47,6 @@ For a shared link, put the same file on any static host you control (GitHub Page
 - **JSON import / export** — human-readable, shareable
 - **iframe-friendly** — `?embed=feishu/dingtalk/wps` for compact embedded layout
 
-## Install as a Claude Skill
-
-```bash
-claude plugin marketplace add millennialdreamer/millen-projtree
-claude plugin install millen-projtree@millen-projtree
-```
-
-Then in any Claude Code / Claude Cowork session just say "build me an OKR tree" / "lay out our team org chart" / "decompose this project into a WBS" — Claude will lay out the tree in the tool you already use, or in the bundled page if you want it.
-
 ## Roadmap
 
 - ✅ **v0.1** — single-HTML MVP, five-field nodes, Apple UI, i18n, localStorage, JSON import/export
@@ -68,9 +70,13 @@ See **[SETUP.md](./SETUP.md)** for the Supabase configuration guide.
 
 Vanilla HTML5 + CSS3 + ES6+ · LocalStorage (primary) · Supabase (optional cloud) · zero build tool · zero bundler
 
+## Contributing
+
+Issues and pull requests are welcome: [open an issue](https://github.com/millennialdreamer/millen-projtree/issues).
+
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
 
 <!-- more-from-author:start -->
 
